@@ -61,6 +61,69 @@ exports.getAllServices = async (req, res) => {
     res.status(500).json({ success: false, message: "Server error" });
   }
 };
+// GET ALL FOR ADMIN SERVICES
+exports.getAllAdminServices = async (req, res) => {
+  try {
+
+    const result = await pool.query(`
+        SELECT 
+        s.id,
+        s.name,
+        s.description,
+        s.price,
+        s.icon,
+        s.is_active,
+        s.created_at,
+
+        COUNT(b.id) AS total_bookings,
+
+        COUNT(
+          CASE 
+            WHEN b.status = 'completed' THEN 1
+          END
+        ) AS completed_bookings,
+
+        COUNT(
+          CASE 
+            WHEN b.status = 'pending' THEN 1
+          END
+        ) AS pending_bookings,
+
+        COALESCE(
+          SUM(
+            CASE 
+              WHEN b.status = 'completed' THEN b.amount
+              ELSE 0
+            END
+          ),
+          0
+        ) AS total_revenue
+
+    FROM services s
+
+    LEFT JOIN bookings b
+      ON b.service_type_id = s.id
+
+    GROUP BY s.id
+
+    ORDER BY total_revenue DESC
+    `);
+
+    res.status(200).json({
+      success: true,
+      count: result.rows.length,
+      data: result.rows,
+    });
+
+  } catch (error) {
+    console.error(error);
+
+    res.status(500).json({
+      success: false,
+      message: "Server error",
+    });
+  }
+};
 
 // GET SINGLE SERVICE
 exports.getServiceById = async (req, res) => {

@@ -209,3 +209,58 @@ exports.getRoles = async (req, res) => {
     });
   }
 };
+
+exports.getCustomers = async (req, res) => {
+  try {
+    const customers = await pool.query(`
+      SELECT 
+        u.id,
+        u.name,
+        u.phone,
+        
+        COUNT(b.id) AS total_bookings,
+
+        COUNT(
+          CASE 
+            WHEN b.status = 'completed' THEN 1 
+          END
+        ) AS completed_bookings,
+
+        COALESCE(SUM(b.amount), 0) AS total_spent,
+
+        ARRAY_REMOVE(ARRAY_AGG(DISTINCT b.lead_source), NULL) AS lead_sources
+
+      FROM users u
+
+      LEFT JOIN bookings b 
+        ON b.user_id = u.id
+
+      WHERE u.role_id = 4
+
+      GROUP BY u.id
+
+      ORDER BY total_spent DESC
+    `);
+
+    if (customers.rows.length > 0) {
+      return res.status(200).json({
+        success: true,
+        message: 'Customers fetched successfully',
+        data: customers.rows,
+      });
+    } else {
+      return res.status(404).json({
+        success: false,
+        message: 'No customer found.',
+      });
+    }
+
+  } catch (error) {
+    console.error(error);
+
+    res.status(500).json({
+      success: false,
+      message: 'Server error',
+    });
+  }
+};

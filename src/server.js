@@ -14,6 +14,7 @@ app.use(cookieParser());
 app.use('/api/auth', authRoutes);
 app.use('/api/vehicle-inspections', vehicleInspectionRoutes);
 app.use('/api/services', require('./routes/serviceRoutes'));
+app.use('/api/bookings', require('./routes/bookingRoutes'));
 
 app.get('/', (req, res) => {
   res.send('API Running...');
